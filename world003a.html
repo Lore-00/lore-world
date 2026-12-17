@@ -1,0 +1,222 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>LORE_ // WORLD003A</title><style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#aaa;font:13px monospace;overflow:hidden}#stage{position:fixed;inset:0;touch-action:none}canvas{width:100%;height:100%;display:block}#setup{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center;padding:max(20px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));background:#000;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}#setup[hidden],#boot[hidden]{display:none}#boot{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#000;color:#777;font:13px monospace;letter-spacing:.1em;}label,button,select{background:#111;border:1px solid #444;color:#ddd;padding:12px;font:inherit}input[type=file]{max-width:85vw}#tools{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:12px;display:flex;gap:8px;align-items:center}#tools button,#tools select{opacity:.8;background:#111b}#tools select{min-width:108px;padding:12px 8px}#note{max-width:360px;line-height:1.6;margin:0 auto}#setup>*{width:100%;max-width:420px;margin-inline:auto;flex-shrink:0}#setup #start{min-height:48px;background:#ddd;color:#080808}#setup #start:disabled{opacity:.35}details{border:1px solid #333;padding:12px;text-align:left}summary{cursor:pointer;padding:4px}.options{display:flex;flex-direction:column;gap:8px;margin-top:12px}.options label{display:block}#setup label input[type=file]{display:block;max-width:100%;margin-top:8px}#landing[hidden],#destination[hidden]{display:none}#landing{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:#000;color:#a49e91}#landing button{background:transparent;border:0;color:#a49e91;letter-spacing:.24em;text-transform:uppercase;font-size:13px;padding:24px 38px;cursor:pointer;opacity:.82}#landing.departing{animation:vanish 1.3s ease forwards;pointer-events:none}@keyframes vanish{to{opacity:0}}#destination{position:fixed;inset:0;z-index:4;background:#080807;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:18px;animation:arrive .8s ease both}#destination.returning{animation:vanish .65s ease forwards;pointer-events:none}@keyframes arrive{from{opacity:0}to{opacity:1}}#destination h1{font-size:12px;font-weight:400;letter-spacing:.18em;color:#a49e91;margin:0}#destination .reflection{height:min(68vh,650px);max-width:90vw;object-fit:contain}#destination .samples{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:560px;align-items:center}#destination .samples img{width:100%;max-height:50vh;object-fit:contain}#destination .samples[hidden],#destination .reflection[hidden]{display:none}#returnHall{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:16px;background:transparent;border:0;color:#a49e91;font-size:23px;padding:12px}#tools[hidden]{display:none}#tools button{background:transparent;border:0;color:#a49e91;font-size:20px;opacity:.48;padding:8px 12px}@media(prefers-reduced-motion:reduce){#landing.departing,#destination,#destination.returning{animation-duration:.01s}}</style></head><body><main id="stage"><canvas id="c" aria-label="Tap to suggest a destination to the Presence"></canvas></main><div id="boot" role="status">LORE_</div><section id="landing" hidden><button id="enter" aria-label="Enter Lore world">Enter</button></section><section id="destination" hidden aria-label="Destination"><h1 id="destinationTitle"></h1><img id="reflection" class="reflection" src="assets/hallway-master.png" alt="The Hallway charcoal drawing" hidden><div id="archiveSamples" class="samples" hidden><img src="assets/hallway-master.png" alt="The Hallway"><img src="assets/presence-master.png" alt="The Presence"></div><button id="returnHall" aria-label="Return to the hallway">←</button></section><section id="setup" hidden><div>LORE_ // WORLD003A</div><button id="start" disabled>Return</button><div id="status" role="status"></div><details id="localAssets"><summary>Optional local artwork</summary><div class="options"><label>Character master <input id="master" type="file" accept="image/*"></label><label>Hallway <input id="hallway" type="file" accept="image/*"></label></div></details><details><summary>Advanced settings</summary><div class="options"><label><input id="shifting" type="checkbox" checked> Tap-triggered line changes</label><label><input id="occlusion" type="checkbox" checked> Environmental integration</label><label><input id="matchWhite" type="checkbox" checked> Match hallway whites</label><label>Optional motion frames <input id="frames" type="file" accept="image/*" multiple></label><label><input id="instability" type="checkbox" checked> Body instability</label><label><input id="redraw" type="checkbox" checked> Independent drawings (if loaded)</label><label><input id="stillness" type="checkbox" checked> Intermittent stillness</label><label><input id="agency" type="checkbox" checked> Autonomous agency</label><label><input id="absence" type="checkbox" checked> Rare absence</label><label><input id="diagnostic" type="checkbox"> Show behaviour state</label></div></details></section><div id="tools"><span id="state" hidden></span><button id="settings" aria-label="Settings">…</button></div><script>const c=document.querySelector('#c'),ctx=c.getContext('2d'),stage=document.querySelector('#stage'),setup=document.querySelector('#setup'),start=document.querySelector('#start'),status=document.querySelector('#status');let master=null,frames=[],active=false,W=0,H=0,dpr=1,x=0,y=0,tx=0,ty=0,bx=0,by=0,idx=0,next=0,last=0,faceIdx=0,faceNext=0,bodyAlpha=1,bodyTarget=1,bodyNext=0;const zones=Array.from({length:7},(_,i)=>({a:1,target:1,next:0,phase:i*2.39}));let holdUntil=0,holdNext=0,holding=false,trail=[],trailNext=0,trailX=0,trailY=0;let mode='responsive',lastInput=0,decisionAt=0,pending=null,absentUntil=0,visibility=1;const agency=document.querySelector('#agency'),absence=document.querySelector('#absence'),diagnostic=document.querySelector('#diagnostic'),state=document.querySelector('#state');let hallway=null,scene=null,lighting=null,grain=null,rect={x:0,y:0,w:1,h:1};
+let chalk=[180,171,157],lineStates=[],hallIndex=0,door={left:.43,right:.685,threshold:.84};
+function ready(){start.disabled=!(master&&hallway&&lineStates.length);status.textContent=!master?'Select character master.':!hallway?'Select original dark hallway.':'Ready — 5 line states from one drawing.'}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const landing=document.querySelector('#landing'),destination=document.querySelector('#destination'),toolsPanel=document.querySelector('#tools');
+let nav=null,threshold=null,currentRoom='hallway',transitionLock=false;
+function directionAt(px,py){
+ const u=(px-rect.x)/rect.w,v=(py-rect.y)/rect.h;
+ if(u<0||u>1||v<0||v>1)return null;
+ if(v>=.96&&u>.19&&u<.81)return 'back';
+ if(v<=.56&&v>=.16&&u>.36&&u<.71)return 'forward';
+ if(v>.60&&v<.96&&u<=.20)return 'left';
+ if(v>.60&&v<.96&&u>=.80)return 'right';
+ return null;
+}
+function navigationPoint(kind,px,py){
+ if(kind==='forward')return bound(rect.x+rect.w*.535,rect.y+rect.h*.66);
+ if(kind==='back')return bound(rect.x+rect.w*.525,rect.y+rect.h*.95);
+ return bound(rect.x+rect.w*(kind==='left'?.17:.85),rect.y+rect.h*.88);
+}
+function openRoom(kind){
+ currentRoom=kind;transitionLock=true;active=false;toolsPanel.hidden=true;
+ document.querySelector('#destinationTitle').textContent=kind==='back'?'The Hallway':'Archive';
+ document.querySelector('#reflection').hidden=kind!=='back';document.querySelector('#archiveSamples').hidden=kind!=='left';
+ destination.hidden=false;destination.classList.remove('returning');
+ setTimeout(()=>{transitionLock=false},reduced?0:820);
+}
+function returnToHall(){
+ if(currentRoom==='hallway'||transitionLock)return;
+ transitionLock=true;destination.classList.add('returning');currentRoom='hallway';nav=null;threshold=null;
+ active=true;mode='responsive';visibility=1;last=0;lastInput=performance.now();decisionAt=lastInput+3000;
+ target(bound(rect.x+rect.w*.51,rect.y+rect.h*.80));
+ setTimeout(()=>{destination.hidden=true;destination.classList.remove('returning');toolsPanel.hidden=false;transitionLock=false},reduced?0:660);
+}
+document.querySelector('#returnHall').onclick=returnToHall;
+document.querySelector('#enter').onclick=()=>{
+ if(!master||!hallway||transitionLock)return;
+ transitionLock=true;start.onclick();landing.classList.add('departing');
+ setTimeout(()=>{landing.hidden=true;landing.classList.remove('departing');toolsPanel.hidden=false;transitionLock=false},reduced?0:1320);
+};
+function navigationUpdate(t){
+ if(threshold){
+  if(t>=threshold.until){const kind=threshold.kind;threshold=null;mode='resting';visibility=1;lastInput=t;decisionAt=t+3000;
+   target(bound(rect.x+rect.w*(kind==='right'?.54:.51),rect.y+rect.h*(kind==='forward'?.76:.83)));
+  }
+  return;
+ }
+ if(!nav)return;
+ if(t>=nav.expires){nav=null;return}
+ if(Math.hypot(x-nav.goal.x,y-nav.goal.y)>Math.max(5,rect.w*.014))return;
+ const kind=nav.kind;nav=null;
+ if(kind==='back'||kind==='left'){openRoom(kind);return}
+ // A passage that has not yet been created: pause, recede, and withdraw rather than show a menu.
+ mode='threshold';tx=x;ty=y;pending=null;threshold={kind,start:t,until:t+(reduced?550:kind==='forward'?2100:1450)};
+}
+function thresholdOpacity(t){
+ if(!threshold||threshold.kind!=='forward'||reduced)return 1;
+ const q=(t-threshold.start)/(threshold.until-threshold.start);return 1-.90*Math.sin(Math.PI*clamp(q));
+}
+
+async function readImage(file){const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();return im}finally{URL.revokeObjectURL(url)}}
+// Coordinates measured against IMG_1477 (401 x 610). These are existing construction lines,
+// not new architecture; the main jambs and all non-selected pixels remain untouched.
+const marks=[
+ [150,162,271,158], [180,191,248,180], [195,211,267,204],
+ [194,216,194,350], [164,365,193,361], [275,188,275,311],
+ [160,168,160,300], [177,197,177,341], [77,326,139,318]
+].map(([x1,y1,x2,y2])=>[x1/401,y1/610,x2/401,y2/610]);
+const patterns=[[0,3,6],[1,4,7],[2,5,8],[0,2,4,5]];
+function makeLineStates(im){
+ const down=Math.min(1,1500/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*down)),h=Math.max(1,Math.round(im.height*down)),orig=document.createElement('canvas');orig.width=w;orig.height=h;
+ const a=orig.getContext('2d',{willReadFrequently:true});a.drawImage(im,0,0,w,h);
+ const raw=a.getImageData(0,0,w,h).data;
+ const L=new Float32Array(w*h);for(let i=0;i<L.length;i++)L[i]=.2126*raw[i*4]+.7152*raw[i*4+1]+.0722*raw[i*4+2];
+ const lum=(x,y)=>L[clamp(Math.round(y),0,h-1)*w+clamp(Math.round(x),0,w-1)];
+ return patterns.map(pattern=>{
+   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d'),data=cx.createImageData(w,h);data.data.set(raw);
+   for(const index of pattern){
+     const [u1,v1,u2,v2]=marks[index],x1=u1*w,y1=v1*h,x2=u2*w,y2=v2*h,dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,r=Math.max(2.6,w*.013);
+     const xa=Math.max(0,Math.floor(Math.min(x1,x2)-r)),xb=Math.min(w-1,Math.ceil(Math.max(x1,x2)+r)),ya=Math.max(0,Math.floor(Math.min(y1,y2)-r)),yb=Math.min(h-1,Math.ceil(Math.max(y1,y2)+r));
+     for(let yy=ya;yy<=yb;yy++)for(let xx=xa;xx<=xb;xx++){
+       const t=((xx-x1)*dx+(yy-y1)*dy)/(len*len);if(t<0||t>1)continue;
+       const dist=Math.abs((xx-x1)*nx+(yy-y1)*ny);if(dist>=r)continue;
+       const edge=1-smooth((dist-r*.46)/(r*.54)),ends=smooth(t/.09)*smooth((1-t)/.09),i=yy*w+xx;
+       // Suppress only the mark's positive local contrast using nearby original charcoal.
+       // Dark paper, existing grain, large-scale tone and composition are left intact.
+       const base=(lum(xx+nx*r*1.4,yy+ny*r*1.4)+lum(xx-nx*r*1.4,yy-ny*r*1.4)+lum(xx+nx*r*2,yy+ny*r*2)+lum(xx-nx*r*2,yy-ny*r*2))*.25;
+       const delta=Math.max(0,L[i]-base-2)*edge*ends*.92;
+       for(let k=0;k<3;k++)data.data[i*4+k]=Math.min(data.data[i*4+k],Math.max(0,raw[i*4+k]-delta));
+     }
+   }
+   cx.putImageData(data,0,0);return cv;
+ });
+}
+function buildScene(){
+ if(!W||!H)return;
+ if(!scene)scene=document.createElement('canvas');scene.width=Math.round(W*dpr);scene.height=Math.round(H*dpr);const a=scene.getContext('2d');a.scale(dpr,dpr);a.fillStyle='#080808';a.fillRect(0,0,W,H);if(!hallway)return;
+ const k=Math.min(W/hallway.width,H/hallway.height);rect={x:(W-hallway.width*k)/2,y:(H-hallway.height*k)/2,w:hallway.width*k,h:hallway.height*k};
+ if(!lighting)prepareSurface(hallway,{x:0,y:0,w:hallway.width,h:hallway.height});
+ const img=hallIndex===0?hallway:lineStates[hallIndex-1];
+ a.drawImage(img,rect.x,rect.y,rect.w,rect.h);a.fillStyle='rgba(0,0,0,.18)';a.fillRect(rect.x,rect.y,rect.w,rect.h);
+}
+document.querySelector('#hallway').onchange=async e=>{if(!e.target.files[0])return;start.disabled=true;try{hallway=await readImage(e.target.files[0]);lineStates=makeLineStates(hallway);hallIndex=0;lighting=null;grain=null;buildScene();ready()}catch{hallway=null;lineStates=[];status.textContent='Could not read original hallway.'}};
+function tapLineState(){if(!lineStates.length||!document.querySelector('#shifting').checked)return;hallIndex=(hallIndex+1)%(lineStates.length+1);buildScene()}
+const integrated=()=>document.querySelector('#occlusion').checked;
+function clamp(v,a=0,b=1){return Math.max(a,Math.min(b,v))}
+function smooth(v){v=clamp(v);return v*v*(3-2*v)}
+function prepareSurface(im,crop){
+  // Use the original uploaded drawing as the source of both ink texture and light.
+  const p=document.createElement('canvas');p.width=256;p.height=Math.max(64,Math.round(256*crop.h/crop.w));const pa=p.getContext('2d',{willReadFrequently:true});pa.drawImage(im,crop.x,crop.y,crop.w,crop.h,0,0,p.width,p.height);
+  const raw=pa.getImageData(0,0,p.width,p.height);const n=p.width*p.height,L=new Float32Array(n);for(let i=0;i<n;i++)L[i]=.2126*raw.data[i*4]+.7152*raw.data[i*4+1]+.0722*raw.data[i*4+2];
+  // Sample the upper doorway lines and light scuff, not the bright paper border.
+  const candidates=[];for(let y=Math.floor(p.height*.08);y<Math.floor(p.height*.72);y++)for(let x=Math.floor(p.width*.24);x<Math.floor(p.width*.76);x++)candidates.push(y*p.width+x);
+  candidates.sort((a,b)=>L[b]-L[a]);const count=Math.max(6,Math.ceil(candidates.length*.0015)),sum=[0,0,0];
+  for(let j=0;j<count;j++)for(let k=0;k<3;k++)sum[k]+=raw.data[candidates[j]*4+k];
+  // Lift the sampled peak slightly to compensate for the existing environmental alpha.
+  // No alpha changes: the soft-to-hard balance of treatment C remains intact.
+  chalk=sum.map(v=>Math.round(clamp(v/count*1.13,0,255)));
+  const get=(x,y)=>L[clamp(y,0,p.height-1)*p.width+clamp(x,0,p.width-1)];
+  lighting={L,w:p.width,h:p.height};grain=document.createElement('canvas');grain.width=p.width;grain.height=p.height;const ga=grain.getContext('2d');const d=ga.createImageData(p.width,p.height);
+  for(let y=0;y<p.height;y++)for(let x=0;x<p.width;x++){const i=(y*p.width+x)*4,mean=(get(x-2,y)+get(x+2,y)+get(x,y-2)+get(x,y+2))*.25,v=clamp(128+(get(x,y)-mean)*2.7,32,225);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.round(clamp((128-v)/96)*180)}ga.putImageData(d,0,0);
+}
+function sampleLight(px,py){if(!lighting)return .9;const {L,w,h}=lighting,ix=Math.round(clamp((px-rect.x)/rect.w)*(w-1)),iy=Math.round(clamp((py-rect.y)/rect.h)*(h-1));let sum=0,n=0;for(let j=-6;j<=6;j+=3)for(let i=-6;i<=6;i+=3){sum+=L[clamp(iy+j,0,h-1)*w+clamp(ix+i,0,w-1)];n++}return .82+.18*smooth(sum/n/85)}
+function depth(y){return clamp(((y-rect.y)/rect.h-.64)/.31)}
+function sizeAt(y){return rect.h*(.065+.235*smooth(depth(y)))*1.7}
+function foreground(){}
+const sprite=document.createElement('canvas'),sp=sprite.getContext('2d');
+const textureCache=new WeakMap();
+function alphaBlur(source,w,h,r){
+ const tmp=new Float32Array(w*h),out=new Float32Array(w*h),n=2*r+1;
+ for(let y=0;y<h;y++){const row=y*w;let sum=0;for(let k=-r;k<=r;k++)sum+=source[row+clamp(k,0,w-1)];for(let x=0;x<w;x++){tmp[row+x]=sum/n;sum+=source[row+clamp(x+r+1,0,w-1)]-source[row+clamp(x-r,0,w-1)]}}
+ for(let x=0;x<w;x++){let sum=0;for(let k=-r;k<=r;k++)sum+=tmp[clamp(k,0,h-1)*w+x];for(let y=0;y<h;y++){out[y*w+x]=sum/n;sum+=tmp[clamp(y+r+1,0,h-1)*w+x]-tmp[clamp(y-r,0,h-1)*w+x]}}
+ return out;
+}
+function prepareTextures(original){
+ if(textureCache.has(original))return textureCache.get(original);
+ const w=original.width,h=original.height,src=original.getContext('2d').getImageData(0,0,w,h),alpha=new Float32Array(w*h);
+ for(let i=0;i<alpha.length;i++)alpha[i]=src.data[i*4+3];
+ const blur=alphaBlur(alpha,w,h,Math.max(2,Math.round(h*.006))),fine=alphaBlur(alpha,w,h,Math.max(1,Math.round(h*.0025)));
+ const variants={A:original};
+ for(const mode of ['C']){
+   const out=document.createElement('canvas');out.width=w;out.height=h;const oc=out.getContext('2d'),data=oc.createImageData(w,h),values=new Float32Array(w*h);
+   let totalOld=0,totalNew=0;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,a=alpha[i];
+     const face=smooth((.28-y/h)/.07); // avoid exaggerating the strongest face highlights
+     let v=a+(mode==='B'?1.5:2.05)*(a-blur[i])*(1-.5*face);
+     const gate=mode==='B'?smooth((v-3)/17):smooth((v-6)/28);
+     v=Math.max(0,v)*gate;
+     if(mode==='C'){
+       // Amplify the existing small-scale charcoal variation instead of drawing a new outline.
+       const grit=clamp((a-fine[i])/18,-1,1),grain=1+.52*grit*(1-.78*face);
+       v*=grain;
+     }
+     values[i]=clamp(v,0,255);
+     if(y/h>.27&&a>18){totalOld+=a;totalNew+=values[i]}
+   }
+   const gain=clamp(totalOld/Math.max(1,totalNew),.90,1.22); // similar body density, but fewer fuzzy fringes
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,z=i*4,body=smooth((y/h-.22)/.12);
+     data.data[z]=data.data[z+1]=data.data[z+2]=255;data.data[z+3]=Math.round(clamp(values[i]*(1+(gain-1)*body),0,255))}
+   oc.putImageData(data,0,0);variants[mode]=out;
+ }
+ textureCache.set(original,variants);return variants;
+}
+function textured(original,mode){return mode==='A'?original:prepareTextures(original)[mode]||original}
+
+// For this test the hallway stays entirely unchanged between taps.
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=stage.clientWidth;H=stage.clientHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);buildScene();if(!active){x=tx=bx=W/2;y=ty=by=H/2}}resize();addEventListener('resize',resize);async function load(file){return makeMaster(await readImage(file))}function makeMaster(im){const k=document.createElement('canvas');const scale=Math.min(1,1000/Math.max(im.width,im.height));k.width=Math.round(im.width*scale);k.height=Math.round(im.height*scale);const a=k.getContext('2d',{willReadFrequently:true});a.drawImage(im,0,0,k.width,k.height);const d=a.getImageData(0,0,k.width,k.height),v=d.data;for(let j=0;j<k.height;j++){for(let i=0;i<k.width;i++){const z=(j*k.width+i)*4,L=.2126*v[z]+.7152*v[z+1]+.0722*v[z+2];const edge=Math.min(i/(k.width*.16),(k.width-1-i)/(k.width*.16),j/(k.height*.12),(k.height-1-j)/(k.height*.12),1);const tone=Math.max(0,Math.min(255,(L-24)*255/231));v[z]=v[z+1]=v[z+2]=255;v[z+3]=Math.round(255*Math.pow(tone/255,.88)*edge*edge*v[z+3]/255)}}a.putImageData(d,0,0);return k}document.querySelector('#master').onchange=async e=>{start.disabled=true;try{master=await load(e.target.files[0]);prepareTextures(master);ready()}catch{status.textContent='Could not read image.'}};document.querySelector('#frames').onchange=async e=>{try{frames=await Promise.all([...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(load));idx=0;status.textContent=frames.length+' motion frames ready.'}catch{frames=[];status.textContent='Frame import failed; master still available.'}};start.onclick=()=>{if(!master||!hallway||!lineStates.length)return;hallIndex=0;nav=null;threshold=null;currentRoom='hallway';buildScene();active=true;setup.hidden=true;x=tx=bx=rect.x+rect.w*.51;y=ty=by=rect.y+rect.h*.80;next=faceNext=bodyNext=0;bodyAlpha=bodyTarget=1;idx=faceIdx=0;last=0;mode='responsive';lastInput=performance.now();decisionAt=lastInput+3000;pending=null;absentUntil=0;visibility=1;holdUntil=0;holdNext=performance.now()+4500;holding=false;trail=[];trailNext=0;trailX=x;trailY=y;for(const z of zones){z.a=z.target=1;z.next=performance.now()+700+Math.random()*3000}};document.querySelector('#settings').onclick=()=>{if(transitionLock)return;nav=null;threshold=null;active=false;setup.hidden=false};function bound(px,py){const yy=Math.max(rect.y+rect.h*.66,Math.min(rect.y+rect.h*.95,py)),d=depth(yy),center=rect.x+rect.w*(.51+.015*d),half=rect.w*(.065+.22*d);return{x:Math.max(center-half,Math.min(center+half,px)),y:yy}}function target(p){tx=p.x;ty=p.y}function wander(){const spots=[[.51,.67],[.42,.81],[.61,.83],[.53,.94],[.49,.74],[.58,.77]].map(([u,v])=>bound(rect.x+rect.w*u,rect.y+rect.h*v));const valid=spots.filter(p=>Math.hypot(p.x-x,p.y-y)>rect.w*.13);return (valid.length?valid:spots)[Math.floor(Math.random()*(valid.length||spots.length))]}stage.onpointerdown=e=>{if(!active||transitionLock||!e.isPrimary||e.button!==0)return;tapLineState();const r=stage.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,t=performance.now(),kind=directionAt(px,py);threshold=null;nav=null;lastInput=t;if(kind){const goal=navigationPoint(kind,px,py);nav={kind,goal,expires:t+9000};pending=null;visibility=1;mode='responsive';decisionAt=t+9000;target(goal);return}const p=bound(px,py);const previousDecision=decisionAt;decisionAt=t+3000;if(mode==='absent'){visibility=1;trail=[];trailX=x;trailY=y;mode='responsive';pending=null;target(p);return}if(mode==='reluctant'){pending=p;decisionAt=Math.min(previousDecision,t+850);return}if(agency.checked&&!reduced&&mode!=='absent'&&Math.random()<.13){mode='reluctant';pending=p;decisionAt=t+450+Math.random()*850;tx=x;ty=y}else{mode='responsive';pending=null;target(p)}};function behaviour(t){if(threshold||nav)return;if(!agency.checked||reduced){if(pending)target(pending);pending=null;mode='responsive';visibility=1;return}if(mode==='reluctant'){if(t>=decisionAt){if(pending)target(pending);pending=null;mode='responsive';decisionAt=lastInput+3000}return}if(mode==='absent'){if(t>=absentUntil){const p=wander();x=tx=bx=p.x;y=ty=by=p.y;trail=[];trailX=x;trailY=y;visibility=1;mode='resting';decisionAt=t+2300}return}if(t<decisionAt||t-lastInput<3000)return;if(mode==='responsive'||mode==='resting'){mode='wandering';target(wander());decisionAt=t+3500+Math.random()*2200;return}if(mode==='wandering'){if(Math.hypot(tx-x,ty-y)>12){decisionAt=t+450;return}if(absence.checked&&Math.random()<.08){mode='absent';visibility=0;tx=x;ty=y;absentUntil=t+1000+Math.random()*1200;trail=[]}else if(Math.random()<.65){mode='resting';tx=x;ty=y;decisionAt=t+900+Math.random()*1800}else{target(wander());decisionAt=t+3500+Math.random()*2200}}}function loop(t){requestAnimationFrame(loop);if(!active||!master)return;const dt=Math.min(.05,(t-last)/1000||.016);last=t;behaviour(t);state.hidden=!diagnostic.checked;state.textContent=(nav?'towards '+nav.kind:threshold?'sealed '+threshold.kind:mode)+' · '+(hallIndex+1)+'/'+(lineStates.length+1);const perspective=integrated()?(.56+.44*depth(y)):1;const f=reduced?1:1-Math.exp(-dt*(mode==='wandering'?0.85:3.5)*perspective),g=reduced?1:1-Math.exp(-dt*(mode==='wandering'?1.6:2.9));x+=(tx-x)*f;y+=(ty-y)*f;const constrained=bound(x,y);x=constrained.x;y=constrained.y;navigationUpdate(t);if(!active)return;bx+=(x-bx)*g;by+=(y-by)*g;const still=!reduced&&document.querySelector('#stillness').checked;if(!still){holding=false;holdUntil=0;holdNext=t+4500}else if(holding&&t>=holdUntil){holding=false;holdNext=t+5000+Math.random()*6500}else if(!holding&&t>=holdNext){holding=true;holdUntil=t+1600+Math.random()*3000}const useFrames=frames.length&&!reduced&&document.querySelector('#redraw').checked;if(useFrames&&!holding&&t>next){idx=(idx+1)%frames.length;next=t+[390,240,620,310,850,280][idx%6]}if(useFrames&&!holding&&t>faceNext){faceIdx=(faceIdx+1)%frames.length;faceNext=t+[3400,2100,5800,2900][faceIdx%4]}const instability=!reduced&&document.querySelector('#instability').checked;for(const z of zones){if(!instability){z.a=z.target=1;z.next=t+800}else if(!holding){if(t>z.next){z.target=[.42,.58,.78,.94,1,1][Math.floor(Math.random()*6)];z.next=t+850+Math.random()*3500}z.a+=(z.target-z.a)*(1-Math.exp(-dt*2.2))}}function localAlpha(v){if(!instability)return 1;const pos=Math.max(0,Math.min(zones.length-1,(v-.26)/.74*(zones.length-1))),i=Math.floor(pos),j=Math.min(zones.length-1,i+1),q=pos-i;return zones[i].a*(1-q)+zones[j].a*q}const treatment='C',original=useFrames?frames[idx]:master,im=textured(original,treatment),h=sizeAt(y),w=h*master.width/master.height;ctx.clearRect(0,0,W,H);if(scene)ctx.drawImage(scene,0,0,W,H);if(!visibility){foreground();return;}const dx=clamp(bx-x,-w*.075,w*.075),dy=clamp(by-y,-h*.025,h*.025);
+ // Render one coherent drawing from top to bottom. Lock the face and shoulders;
+ // shear the lower region around a fixed seam, not a separately moving image.
+ const pad=Math.ceil(Math.max(6,w*.12,h*.06)),sw=Math.max(2,Math.ceil(w+pad*2)),sh=Math.max(2,Math.ceil(h+pad*2)),left=x-w/2-pad,top=y-h-pad;
+ const density=treatment==='A'?1:Math.max(1,dpr),pw=Math.ceil(sw*density),ph=Math.ceil(sh*density);
+ if(sprite.width!==pw||sprite.height!==ph){sprite.width=pw;sprite.height=ph}
+ sp.setTransform(density,0,0,density,0,0);sp.clearRect(0,0,sw,sh);
+ const split=Math.round(h*.46),lowerH=Math.max(1,h-split),srcSplit=im.height*split/h;
+ // When stationary use a single draw; while drifting the lower warp shares the exact seam.
+ if(Math.abs(dx)+Math.abs(dy)<.12){sp.drawImage(im,pad,pad,w,h)}
+ else{
+   sp.drawImage(im,0,0,im.width,srcSplit,pad,pad,w,split);
+   sp.save();sp.translate(pad,pad+split);sp.transform(1,0,dx/lowerH,1+dy/lowerH,0,0);
+   sp.drawImage(im,0,srcSplit,im.width,im.height-srcSplit,0,0,w,lowerH);sp.restore();
+ }
+ // Instability is an unbroken alpha gradient: preserve the head, shoulders and upper torso.
+ if(instability){
+   sp.save();sp.globalCompositeOperation='destination-in';
+   const fade=sp.createLinearGradient(0,pad,0,pad+h+dy);
+   fade.addColorStop(0,'#000');fade.addColorStop(.46,'#000');fade.addColorStop(.57,'rgba(0,0,0,.94)');
+   for(let i=1;i<=5;i++){const q=.57+i*.43/5;const min=.78-(q-.57)/.43*.28;fade.addColorStop(q,'rgba(0,0,0,'+Math.max(min,localAlpha(q))+')')}
+   sp.fillStyle=fade;sp.fillRect(0,0,sw,sh);sp.restore();
+ }
+ if(integrated()){
+   // Blend the actual drawing's high-frequency charcoal grain into the alpha.
+   if(grain){sp.save();sp.globalCompositeOperation='destination-out';sp.globalAlpha=treatment==='C'?.88:.55;sp.drawImage(grain,rect.x-left,rect.y-top,rect.w,rect.h);sp.restore()}
+   // Fixed doorway plane for the current Hallway composition, calibrated from the review screenshot.
+   // Only the region behind the threshold is occluded; nearer figures pass in front.
+   const behind=1-smooth(((y-rect.y)/rect.h-door.threshold)/.085);
+   if(behind>.001){
+     const L=rect.x+rect.w*door.left-left,R=rect.x+rect.w*door.right-left,feather=Math.max(3,rect.w*.018);
+     sp.save();sp.globalCompositeOperation='destination-out';sp.globalAlpha=behind*.94;
+     let m=sp.createLinearGradient(L-feather,0,L+feather,0);m.addColorStop(0,'#000');m.addColorStop(1,'transparent');sp.fillStyle=m;sp.fillRect(0,0,Math.max(0,L+feather),sh);
+     m=sp.createLinearGradient(R-feather,0,R+feather,0);m.addColorStop(0,'transparent');m.addColorStop(1,'#000');sp.fillStyle=m;sp.fillRect(Math.max(0,R-feather),0,Math.max(0,sw-Math.max(0,R-feather)),sh);sp.restore();
+   }
+ }
+ if(document.querySelector('#matchWhite').checked){
+   sp.save();sp.globalCompositeOperation='source-in';sp.fillStyle='rgb('+chalk.join(',')+')';sp.fillRect(0,0,sw,sh);sp.restore();
+ }
+ ctx.save();ctx.globalAlpha=(integrated()?sampleLight(x,y-h*.76)*(.88+.12*depth(y)):1)*thresholdOpacity(t);ctx.drawImage(sprite,left,top,sprite.width/density,sprite.height/density);ctx.restore();
+ foreground()}requestAnimationFrame(loop);
+async function hostedImage(path){
+ const im=new Image();im.src=new URL(path,document.baseURI).href;await im.decode();return im;
+}
+async function boot(){
+ const overlay=document.querySelector('#boot');
+ try{
+   const [character,world]=await Promise.all([hostedImage('assets/presence-master.png'),hostedImage('assets/hallway-master.png')]);
+   hallway=world;lineStates=makeLineStates(hallway);hallIndex=0;lighting=null;grain=null;
+   master=makeMaster(character);prepareTextures(master);buildScene();ready();
+   overlay.hidden=true;landing.hidden=false;toolsPanel.hidden=true;
+ }catch(e){
+   console.error('Hosted artwork failed to load',e);overlay.hidden=true;landing.hidden=true;setup.hidden=false;toolsPanel.hidden=false;document.querySelector('#localAssets').open=true;status.textContent='Hosted artwork could not load. Choose the two local images or reload this page.';
+ }
+}
+boot();</script></body></html>
