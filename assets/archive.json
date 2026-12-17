@@ -1,1 +1,188 @@
-[]
+[
+  {
+    "src": "assets/archive/01.jpeg",
+    "title": "The first outline",
+    "type": "still",
+    "collection": "recognition"
+  },
+  {
+    "src": "assets/archive/02.jpeg",
+    "title": "Reconstruction",
+    "type": "still",
+    "collection": "recognition"
+  },
+  {
+    "src": "assets/archive/03.mp4",
+    "title": "Reconstruction in motion",
+    "type": "film",
+    "collection": "recognition",
+    "poster": "assets/archive/03-poster.jpg"
+  },
+  {
+    "src": "assets/archive/04.webp",
+    "title": "The familiar hallway",
+    "type": "still",
+    "collection": "recognition"
+  },
+  {
+    "src": "assets/archive/05.png",
+    "title": "Tracing",
+    "type": "still",
+    "collection": "recognition"
+  },
+  {
+    "src": "assets/archive/06.mp4",
+    "title": "Lines accumulate",
+    "type": "film",
+    "collection": "recognition",
+    "poster": "assets/archive/06-poster.jpg"
+  },
+  {
+    "src": "assets/archive/07.png",
+    "title": "Accumulation",
+    "type": "still",
+    "collection": "recognition"
+  },
+  {
+    "src": "assets/archive/08.mp4",
+    "title": "Accumulation unravels",
+    "type": "film",
+    "collection": "erosion",
+    "poster": "assets/archive/08-poster.jpg"
+  },
+  {
+    "src": "assets/archive/09.mp4",
+    "title": "Displacement emerges",
+    "type": "film",
+    "collection": "erosion",
+    "poster": "assets/archive/09-poster.jpg"
+  },
+  {
+    "src": "assets/archive/10.png",
+    "title": "Displacement",
+    "type": "still",
+    "collection": "erosion"
+  },
+  {
+    "src": "assets/archive/11.mp4",
+    "title": "The hallway collapses",
+    "type": "film",
+    "collection": "erosion",
+    "poster": "assets/archive/11-poster.jpg"
+  },
+  {
+    "src": "assets/archive/12.png",
+    "title": "Residue",
+    "type": "still",
+    "collection": "erosion"
+  },
+  {
+    "src": "assets/archive/13.mp4",
+    "title": "A trace remains",
+    "type": "film",
+    "collection": "erosion",
+    "poster": "assets/archive/13-poster.jpg"
+  },
+  {
+    "src": "assets/archive/14.gif",
+    "title": "First apparition",
+    "type": "gif",
+    "collection": "the presence"
+  },
+  {
+    "src": "assets/archive/15.webp",
+    "title": "An outline",
+    "type": "still",
+    "collection": "the presence"
+  },
+  {
+    "src": "assets/archive/16.gif",
+    "title": "Faint drift",
+    "type": "gif",
+    "collection": "the presence"
+  },
+  {
+    "src": "assets/archive/17.gif",
+    "title": "Lateral drift",
+    "type": "gif",
+    "collection": "the presence"
+  },
+  {
+    "src": "assets/archive/18.gif",
+    "title": "Unstable form",
+    "type": "gif",
+    "collection": "the presence"
+  },
+  {
+    "src": "assets/archive/19.webp",
+    "title": "The form becomes defined",
+    "type": "still",
+    "collection": "the presence"
+  },
+  {
+    "src": "assets/archive/20.gif",
+    "title": "Dissolution and return",
+    "type": "gif",
+    "collection": "the presence"
+  },
+  {
+    "src": "assets/archive/21.gif",
+    "title": "Erosion and reformation",
+    "type": "gif",
+    "collection": "the presence"
+  },
+  {
+    "src": "assets/archive/22.gif",
+    "title": "Contraction and recovery",
+    "type": "gif",
+    "collection": "the presence"
+  },
+  {
+    "src": "assets/archive/23.jpeg",
+    "title": "Alternate outline",
+    "type": "still",
+    "collection": "process"
+  },
+  {
+    "src": "assets/archive/24.webp",
+    "title": "Sixteen-frame drawing study",
+    "type": "still",
+    "collection": "process"
+  },
+  {
+    "src": "assets/archive/25.webp",
+    "title": "Garden / hallway study",
+    "type": "still",
+    "collection": "process"
+  },
+  {
+    "src": "assets/archive/26.webp",
+    "title": "Six stages — labelled",
+    "type": "still",
+    "collection": "process"
+  },
+  {
+    "src": "assets/archive/27.webp",
+    "title": "Six stages — charcoal",
+    "type": "still",
+    "collection": "process"
+  },
+  {
+    "src": "assets/archive/28.jpeg",
+    "title": "Accumulation / reconstruction",
+    "type": "still",
+    "collection": "process"
+  },
+  {
+    "src": "assets/archive/29.jpeg",
+    "title": "Reconstruction / displacement",
+    "type": "still",
+    "collection": "process"
+  },
+  {
+    "src": "assets/archive/30.jpeg",
+    "title": "Displacement / residue",
+    "type": "still",
+    "collection": "process"
+  }
+]
